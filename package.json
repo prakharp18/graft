@@ -10,7 +10,8 @@
   "scripts": {
     "start": "tsx src/cli.ts",
     "graft": "tsx src/cli.ts",
-    "mcp": "tsx src/mcp.ts"
+    "mcp": "tsx src/mcp.ts",
+    "alerts": "tsx src/alerts.ts"
   },
   "engines": {
     "node": ">=18"

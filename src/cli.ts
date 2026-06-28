@@ -9,6 +9,7 @@ import {
   deleteTask,
 } from './google';
 import { saveTokens } from './storage';
+import { runAlerts } from './alerts';
 import pkg from '../package.json';
 
 const program = new Command();
@@ -116,6 +117,16 @@ program
     }
   });
 
+program
+  .command('alerts')
+  .description('Check for upcoming/overdue tasks and trigger n8n workflows')
+  .action(async () => {
+    try {
+      await runAlerts();
+    } catch (error: any) {
+      console.error('Error running alerts:', error.message);
+    }
+  });
 
 program.parse();
 
