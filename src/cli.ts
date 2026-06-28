@@ -81,7 +81,8 @@ program
     try {
       const listId = await resolveTaskListId(options.list);
       const task = await addTask(listId, title, options.notes, options.due);
-      console.log(`Added task: "${task.title}" (ID: ${task.id})`);
+      const dueInfo = task.due ? ` (Due: ${task.due})` : '';
+      console.log(`Added task: "${task.title}"${dueInfo} (ID: ${task.id})`);
     } catch (error: any) {
       console.error('Error adding task:', error.message);
     }

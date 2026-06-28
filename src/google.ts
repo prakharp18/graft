@@ -3,11 +3,13 @@ import http from 'http';
 import { URL } from 'url';
 import open from 'open';
 import dotenv from 'dotenv';
+import * as chrono from 'chrono-node';
 import { loadTokens } from './storage';
 
 dotenv.config();
 
 const SCOPES = ['https://www.googleapis.com/auth/tasks'];
+
 
 export function getOAuthClient() {
   const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI } = process.env;
@@ -102,13 +104,26 @@ export async function listTasks(listId: string, showCompleted = false): Promise<
 }
 
 export async function addTask(listId: string, title: string, notes?: string, due?: string): Promise<any> {
+  let finalTitle = title;
+  let finalDue = due;
+
+  if (!finalDue) {
+    const parsed = chrono.parse(title);
+    if (parsed.length > 0) {
+      const match = parsed[0];
+      finalDue = match.start.date().toISOString();
+      finalTitle = title.replace(match.text, '').replace(/\s+/g, ' ').trim();
+    }
+  }
+
   const tasks = getTasksClient();
   const res = await tasks.tasks.insert({
     tasklist: listId,
-    requestBody: { title, notes, due },
+    requestBody: { title: finalTitle, notes, due: finalDue },
   });
   return res.data;
 }
+
 
 export async function updateTask(listId: string, taskId: string, requestBody: any): Promise<any> {
   const tasks = getTasksClient();
