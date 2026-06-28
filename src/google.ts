@@ -66,18 +66,67 @@ export async function authenticate(): Promise<any> {
   });
 }
 
-export async function listTaskLists(): Promise<any[]> {
+function getTasksClient() {
   const oauth2Client = getOAuthClient();
   const tokens = loadTokens();
-
-  if (!tokens) {
-    throw new Error('No tokens found. Please run "graft login" first.');
-  }
-
+  if (!tokens) throw new Error('No tokens found. Please run "graft login" first.');
   oauth2Client.setCredentials(tokens);
-  const tasks = google.tasks({ version: 'v1', auth: oauth2Client });
+  return google.tasks({ version: 'v1', auth: oauth2Client });
+}
+
+export async function listTaskLists(): Promise<any[]> {
+  const tasks = getTasksClient();
   const res = await tasks.tasklists.list();
   return res.data.items || [];
 }
+
+export async function resolveTaskListId(listNameOrId?: string): Promise<string> {
+  if (!listNameOrId) return '@default';
+  const tasks = getTasksClient();
+  const res = await tasks.tasklists.list();
+  const lists = res.data.items || [];
+  const found = lists.find(
+    (l) => l.id === listNameOrId || l.title?.toLowerCase() === listNameOrId.toLowerCase()
+  );
+  return found?.id || listNameOrId;
+}
+
+export async function listTasks(listId: string, showCompleted = false): Promise<any[]> {
+  const tasks = getTasksClient();
+  const res = await tasks.tasks.list({
+    tasklist: listId,
+    showCompleted,
+    showHidden: showCompleted,
+  });
+  return res.data.items || [];
+}
+
+export async function addTask(listId: string, title: string, notes?: string, due?: string): Promise<any> {
+  const tasks = getTasksClient();
+  const res = await tasks.tasks.insert({
+    tasklist: listId,
+    requestBody: { title, notes, due },
+  });
+  return res.data;
+}
+
+export async function updateTask(listId: string, taskId: string, requestBody: any): Promise<any> {
+  const tasks = getTasksClient();
+  const res = await tasks.tasks.patch({
+    tasklist: listId,
+    task: taskId,
+    requestBody,
+  });
+  return res.data;
+}
+
+export async function deleteTask(listId: string, taskId: string): Promise<void> {
+  const tasks = getTasksClient();
+  await tasks.tasks.delete({
+    tasklist: listId,
+    task: taskId,
+  });
+}
+
 
 
